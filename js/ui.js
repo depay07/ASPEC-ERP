@@ -140,6 +140,12 @@ function renderSearchPanel(tab) {
  * 탭별 날짜 범위 설정
  */
 function getDateRangeForTab(tab) {
+    if (['quotes', 'orders', 'sales'].includes(tab)) {
+        const { year, month } = parseDateString(getToday());
+        const yearMonth = `${year}-${String(month).padStart(2, '0')}`;
+        const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        return { start: `${yearMonth}-01`, end: `${yearMonth}-${lastDay}` };
+    }
     if (tab === 'collections') {
         return getDefaultDateRange(5);
     } else if (tab === 'bookkeeping' || tab === 'cost_management') {
