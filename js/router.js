@@ -3,12 +3,17 @@
 /**
  * 탭 전환 메인 함수
  */
-async function switchTab(tab) {
+var navigationRequestId = 0;
+
+async function switchTab(tab, options) {
+    // 초기화가 늦게 끝나더라도 사용자가 먼저 선택한 화면을 덮어쓰지 않습니다.
+    if (options?.initial && navigationRequestId > 0) return;
+    var requestId = ++navigationRequestId;
     var sessionReady = await ensureActiveSession({
         context: getTabTitle(tab) + ' 열기',
         notifyNetworkError: true
     });
-    if (!sessionReady) return;
+    if (!sessionReady || requestId !== navigationRequestId) return;
 
     AppState.currentTab = tab;
     updateNavigation(tab);
@@ -59,6 +64,7 @@ async function switchTab(tab) {
     
     // 일반 탭 - 마스터 데이터는 캐시 사용
     await fetchMasterData(false);
+    if (requestId !== navigationRequestId) return;
     renderSearchPanel(tab);
     renderTabContent(tab, container);
     runSearch(tab, false); // 캐시 사용 허용
