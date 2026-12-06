@@ -281,6 +281,7 @@ const CalendarModule = {
         this.toggleAllDay();
         this.selectColor('green');
         document.getElementById('eventModal').classList.add('active');
+        this.resizeEventMemo();
     },
     
     /**
@@ -306,6 +307,17 @@ const CalendarModule = {
         this.toggleAllDay();
         this.selectColor(event.color || 'green');
         document.getElementById('eventModal').classList.add('active');
+        this.resizeEventMemo();
+    },
+
+    // 내용이 줄어들 때도 높이를 다시 계산하며, 긴 메모는 모달 전체에서 스크롤합니다.
+    resizeEventMemo() {
+        const memo = document.getElementById('eventDescription');
+        if (!memo || !document.getElementById('eventModal').classList.contains('active')) return;
+        memo.style.height = 'auto';
+        const style = getComputedStyle(memo);
+        const border = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+        memo.style.height = `${memo.scrollHeight + border}px`;
     },
     
     /**
@@ -459,3 +471,4 @@ function saveEvent() { return CalendarModule.saveEvent(); }
 function deleteEvent() { CalendarModule.deleteEvent(); }
 function closeEventModal() { CalendarModule.closeEventModal(); }
 function closeAllEventsModal() { CalendarModule.closeAllEventsModal(); }
+window.addEventListener('resize', () => CalendarModule.resizeEventMemo());

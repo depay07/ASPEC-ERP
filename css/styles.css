@@ -95,6 +95,13 @@ body {
     display: flex;
 }
 
+#eventDescription {
+    box-sizing: border-box;
+    overflow-y: hidden;
+    resize: none;
+    min-height: 90px;
+}
+
 /* ========== 테이블 ========== */
 .data-table {
     width: 100%;

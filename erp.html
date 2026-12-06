@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- 커스텀 스타일 -->
-    <link rel="stylesheet" href="css/styles.css?v=20260902-1">
+    <link rel="stylesheet" href="css/styles.css?v=20261206-1">
 </head>
 <body class="bg-slate-100 text-slate-800">
 
@@ -235,7 +235,7 @@
                 </div>
                 <div class="mb-4">
                     <label class="block text-sm font-semibold text-slate-700 mb-2">메모</label>
-                    <textarea id="eventDescription" class="input-box" rows="3" placeholder="메모를 입력하세요"></textarea>
+                    <textarea id="eventDescription" class="input-box" rows="3" oninput="CalendarModule.resizeEventMemo()" placeholder="메모를 입력하세요"></textarea>
                 </div>
                 <div class="mb-6">
                     <label class="block text-sm font-semibold text-slate-700 mb-2">색상 라벨</label>
@@ -356,7 +356,7 @@
     
     <!-- 모듈 -->
     <script src="js/modules/dashboard.js"></script>
-    <script src="js/modules/calendar.js?v=20261115-security"></script>
+    <script src="js/modules/calendar.js?v=20261206-1"></script>
     <script src="js/modules/partners.js?v=20261115-security"></script>
     <script src="js/modules/products.js?v=20261115-security"></script>
     <script src="js/modules/price-list.js?v=20260814-2"></script>
