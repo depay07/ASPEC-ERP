@@ -262,9 +262,8 @@ const PrintModule = {
                     <td style="text-align: right;" id="p_sum_vat"></td>
                 </tr>
                 <tr style="font-weight: bold;">
-                    <td colspan="5" style="border-right: 1px solid black; border-bottom: 1px solid black;"></td>
-                    <td style="text-align: right; border-right: 1px solid black; background: #e6e6e6;">총 합계</td>
-                    <td style="text-align: right; background: #e6e6e6;" id="p_total_amt"></td>
+                    <td colspan="5" style="text-align: right; border-right: 1px solid black; background: #e6e6e6;">총 합계</td>
+                    <td colspan="2" style="text-align: right; background: #e6e6e6; white-space: nowrap;" id="p_total_amt"></td>
                 </tr>
                 <tr style="background: #fff; border-top: 2px double black;">
                     <td colspan="7" style="padding: 10px; text-align: left;">
