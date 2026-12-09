@@ -203,7 +203,7 @@ const CostManagementModule = {
         body.innerHTML = this.getCostFormHtml(order);
         
         // 초기 마진 계산
-        setTimeout(() => this.calcRealTimeMargin(), 50);
+        this.calcRealTimeMargin();
     },
     
     /**
@@ -307,6 +307,10 @@ const CostManagementModule = {
                         </tr>
                     </thead>
                     <tbody id="costListBody">${itemsHtml}</tbody>
+                    <tbody id="extraCostRows">
+                        <tr class="bg-slate-50"><th colspan="5" class="p-2 text-left">추가 원가</th></tr>
+                        ${(order.extra_cost_items || []).map(item => this.extraCostRow(item)).join('')}
+                    </tbody>
                     <tfoot class="bg-slate-50 font-bold border-t-2 border-slate-300">
                         <tr>
                             <td colspan="3" class="p-3 text-right">총 합계</td>
@@ -316,6 +320,7 @@ const CostManagementModule = {
                     </tfoot>
                 </table>
             </div>
+            <button type="button" class="mb-3 rounded border px-3 py-2 text-sm font-bold" onclick="CostManagementModule.addExtraCost()">+ 원가 항목 추가</button>
             
             <button onclick="runSaveOnce('cost-${order.id}', this, () => CostManagementModule.saveCost(${order.id}))"
                     class="w-full bg-slate-800 text-white py-3 rounded font-bold hover:bg-slate-900 transition">
@@ -323,9 +328,38 @@ const CostManagementModule = {
             </button>`;
     },
     
-    /**
-     * 실시간 마진 계산
-     */
+    extraCostRow(item = { name: '', qty: 1, cost: 0 }) {
+        return `<tr data-extra-cost oninput="CostManagementModule.calcRealTimeMargin()">
+            <td class="p-2 border"><input data-name aria-label="추가 원가 항목명" placeholder="예: 출장비" required class="input-box" value="${escapeAttr(item.name)}"></td>
+            <td class="p-2 border"><button type="button" class="text-red-600" onclick="this.closest('tr').remove(); CostManagementModule.calcRealTimeMargin()">삭제</button></td>
+            <td class="p-2 border"><input data-qty type="number" min="1" step="1" required aria-label="추가 원가 수량" class="input-box text-right" value="${escapeAttr(item.qty)}"></td>
+            <td class="p-2 border"><input data-cost type="number" min="0" step="1" required aria-label="추가 원가 단가" class="input-box text-right" value="${escapeAttr(item.cost)}"></td>
+            <td class="p-2 border text-right" data-impact></td>
+        </tr>`;
+    },
+
+    addExtraCost() {
+        const body = document.getElementById('extraCostRows');
+        body.insertAdjacentHTML('beforeend', this.extraCostRow());
+        body.lastElementChild.querySelector('[data-name]').focus();
+        this.calcRealTimeMargin();
+    },
+
+    readExtraCosts(validate = false) {
+        const items = [];
+        for (const row of document.querySelectorAll('#extraCostRows [data-extra-cost]')) {
+            const name = row.querySelector('[data-name]');
+            const qty = row.querySelector('[data-qty]');
+            const cost = row.querySelector('[data-cost]');
+            name.setCustomValidity(name.value.trim() ? '' : '항목명을 입력해 주세요.');
+            if (validate && ![name, qty, cost].every(input => input.reportValidity())) return null;
+            const item = { name: name.value.trim(), qty: Number(qty.value), cost: Number(cost.value) };
+            row.querySelector('[data-impact]').textContent = formatNumber(-item.qty * item.cost || 0);
+            items.push(item);
+        }
+        return items;
+    },
+
     calcRealTimeMargin() {
         if (!this.currentOrder || !this.currentOrder.items) return;
         
@@ -370,8 +404,9 @@ const CostManagementModule = {
             }
         });
         
-        document.getElementById('totalCostDisplay').innerText = formatNumber(totalCost);
-        document.getElementById('totalMarginDisplay').innerText = formatNumber(totalMargin);
+        const extraCost = this.readExtraCosts().reduce((sum, item) => sum + item.qty * item.cost, 0);
+        document.getElementById('totalCostDisplay').innerText = formatNumber(totalCost + extraCost);
+        document.getElementById('totalMarginDisplay').innerText = formatNumber(totalMargin - extraCost);
     },
     
     /**
@@ -383,7 +418,9 @@ const CostManagementModule = {
             return;
         }
         
-        let totalCostAccumulated = 0;
+        const extraCosts = this.readExtraCosts(true);
+        if (!extraCosts) return;
+        let totalCostAccumulated = extraCosts.reduce((sum, item) => sum + item.qty * item.cost, 0);
         
         const updatedItems = this.currentOrder.items.map((item, idx) => {
             const children = this.bomList.filter(b => b.parent_name === item.name);
@@ -421,6 +458,7 @@ const CostManagementModule = {
             .from(this.tableName)
             .update({
                 items: updatedItems,
+                extra_cost_items: extraCosts,
                 total_cost: totalCostAccumulated
             })
             .eq('id', orderId);
