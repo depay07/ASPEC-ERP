@@ -170,7 +170,7 @@ const DocumentBaseModule = {
         const addressField = tab === 'quotes' ? '' : `
             <div>
                 <label class="text-xs text-slate-500">주소</label>
-                <input id="sAddr" class="input-box">
+                <input id="sAddr" class="input-box" data-document-type="${tab}">
             </div>`;
         
         return `
@@ -182,7 +182,7 @@ const DocumentBaseModule = {
                     </div>
                     <div>
                         <label class="text-xs text-slate-500">거래처 ${loadButtonHtml}</label>
-                        <input id="sPartner" class="input-box" list="dl_part_doc" onchange="DocumentBaseModule.fillPartnerInfo(this.value)" placeholder="거래처 검색">
+                        <input id="sPartner" class="input-box" list="dl_part_doc" ${tab === 'orders' ? 'oninput' : 'onchange'}="DocumentBaseModule.fillPartnerInfo(this.value)" placeholder="거래처 검색">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3 mb-2">
@@ -296,17 +296,35 @@ const DocumentBaseModule = {
     /**
      * 거래처 정보 자동 채우기
      */
+    findPartner(partnerName) {
+        const name = String(partnerName || '').trim();
+        if (!name) return null;
+        const exact = AppState.partnerList.find(p => p.name === name);
+        if (exact) return exact;
+        const normalize = value => String(value || '').replace(/\s+/g, '').toLowerCase();
+        const key = normalize(name);
+        const matches = AppState.partnerList.filter(p => normalize(p.name) === key);
+        return matches.length === 1 ? matches[0] : null;
+    },
+
     fillPartnerInfo(partnerName) {
-        const partner = AppState.partnerList.find(p => p.name === partnerName);
+        const partner = this.findPartner(partnerName);
+        const addr = document.getElementById('sAddr');
+        if (!partner && addr?.dataset.documentType === 'orders' && addr.dataset.autoAddress !== undefined) {
+            if (addr.value === addr.dataset.autoAddress) addr.value = '';
+            delete addr.dataset.autoAddress;
+        }
         if (partner) {
             const pManager = document.getElementById('sPManager');
             const contact = document.getElementById('sContact');
-            const addr = document.getElementById('sAddr');
             const email = document.getElementById('sEmail');
             
             if (pManager) pManager.value = partner.manager_name || '';
             if (contact) contact.value = partner.phone || '';
-            if (addr) addr.value = partner.address || '';
+            if (addr) {
+                addr.value = partner.address || '';
+                addr.dataset.autoAddress = addr.value;
+            }
             if (email) email.value = partner.email || '';
         }
     },
@@ -520,7 +538,12 @@ const DocumentBaseModule = {
             
             if (sPManager) sPManager.value = row.partner_manager || '';
             if (sContact) sContact.value = row.phone || '';
-            if (sAddr) sAddr.value = row.partner_address || '';
+            if (sAddr) {
+                const registered = sAddr.dataset.documentType === 'orders' ? this.findPartner(row.partner_name)?.address : '';
+                sAddr.value = row.partner_address || registered || '';
+                delete sAddr.dataset.autoAddress;
+                if (registered && sAddr.value === registered) sAddr.dataset.autoAddress = registered;
+            }
             if (sEmail) sEmail.value = row.email || '';
             if (sNote) sNote.value = row.note || '';
             
