@@ -93,33 +93,10 @@ const CostManagementModule = {
      * 검색
      */
     async search(forceRefresh, showSummary) {
-        showTableLoading(8);
         this.hideSummary();
-        
-        let query = supabaseClient
-            .from(this.tableName)
-            .select('*')
-            .order('date', { ascending: false, nullsFirst: false })
-            .order('created_at', { ascending: false });
-        
-        // 날짜 필터
-        const startDate = el('searchStartDate');
-        const endDate = el('searchEndDate');
-        if (startDate && endDate) {
-            query = query.gte('date', startDate).lte('date', endDate);
-        }
-        
-        // 거래처 필터
-        const partnerFilter = el('search_sPartner');
-        if (partnerFilter) query = query.ilike('partner_name', `%${partnerFilter}%`);
-        
-        const { data, error } = await query;
-        
-        if (error) {
-            alert("검색 실패: " + error.message);
-            return;
-        }
-        
+        const data = await DocumentBaseModule.baseSearch(this.tableName);
+        if (!data) return;
+
         this.renderTable(data);
         if (showSummary) this.renderSummary(data || []);
     },

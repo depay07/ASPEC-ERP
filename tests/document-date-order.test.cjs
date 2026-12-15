@@ -43,6 +43,7 @@ function createHarness(file, name) {
         select() { return this; }
         order(column, options) { this.orders.push({ column, ...options }); return this; }
         limit(maximum) { this.maximum = maximum; return this; }
+        range(start, end) { this.start = start; this.maximum = end + 1; return this; }
         eq(key, value) { this.filters.push(row => row[key] === value); return this; }
         gte(key, value) { this.filters.push(row => row[key] != null && row[key] >= value); return this; }
         lte(key, value) { this.filters.push(row => row[key] != null && row[key] <= value); return this; }
@@ -71,7 +72,7 @@ function createHarness(file, name) {
                 }
                 return 0;
             });
-            data = data.slice(0, this.maximum);
+            data = data.slice(this.start || 0, this.maximum);
             return Promise.resolve({ data: this.one ? data[0] : data, error: null }).then(resolve, reject);
         }
     }
@@ -111,6 +112,32 @@ function createHarness(file, name) {
 }
 
 for (const [file, name] of modules) {
+    if (['quotes', 'orders', 'sales', 'cost-management'].includes(file)) {
+        test(`${name}: item search includes later lines and pages with other filters`, async () => {
+            const h = createHarness(file, name);
+            const items = [{ name: '기본' }, { name: 'DMR-262X' }, { name: 'DMR-262X' }];
+            h.rows[0].items = items;
+            h.rows[1].items = items;
+            h.rows[1].partner_name = 'Excluded';
+            h.rows[4].items = JSON.stringify(items);
+            for (let id = 10; id < 520; id++) h.rows.push({ ...h.rows[2], id });
+            Object.assign(h.inputs, { search_sItem: ' dmr-26 ', search_sPartner: 'Test' });
+            await h.module.search();
+            assert.deepEqual(Array.from(h.rendered, row => row.id), [1, 5]);
+            if (file === 'orders') {
+                h.rows[0].status = 'completed';
+                h.inputs.search_oDeliveryStatus = 'completed';
+                h.inputs.searchStartDate = '2026-08-01';
+                h.inputs.searchEndDate = '2026-08-31';
+                await h.module.search(false, true);
+                assert.deepEqual(Array.from(h.rendered, row => row.id), [1]);
+                assert.match(h.elements.get('ordersSummary').innerHTML, /110원/);
+            }
+            h.inputs.search_sItem = '없는 품목';
+            await h.module.search();
+            assert.equal(h.rendered.length, 0);
+        });
+    }
     test(`${name}: document date precedes creation time, ties and nulls`, async () => {
         const h = createHarness(file, name);
         h.rows[3].date = '2026-08-31';

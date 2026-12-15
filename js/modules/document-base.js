@@ -34,13 +34,14 @@ const DocumentBaseModule = {
         const partnerFilter = el('search_sPartner');
         const managerFilter = el('search_sManager');
         const noteFilter = el('search_sNote');
+        const itemFilter = (el('search_sItem') || '').trim().toLowerCase();
         
         if (partnerFilter) query = query.ilike('partner_name', `%${partnerFilter}%`);
         if (managerFilter) query = query.ilike('manager', `%${managerFilter}%`);
         if (noteFilter) query = query.ilike('note', `%${noteFilter}%`);
         
-        const { data, error } = await query;
-        
+        const { data, error } = await (itemFilter ? this.searchByItem(query, itemFilter) : query);
+
         if (error) {
             if (isTransientAuthError(error)) {
                 showConnectionWarning('네트워크 연결이 불안정하여 문서를 불러오지 못했습니다.\n로그인은 유지되며 잠시 후 다시 조회할 수 있습니다.');
@@ -49,8 +50,30 @@ const DocumentBaseModule = {
             }
             return null;
         }
-        
         return data;
+    },
+
+    async searchByItem(query, keyword) {
+        // 품목명은 문서 안에 있으므로 조회 한도를 넘어가는 문서도 나누어 검사한다.
+        const pageSize = 500;
+        const matches = [];
+        query = query.order('id', { ascending: false });
+        for (let offset = 0; ; offset += pageSize) {
+            const { data, error } = await query.range(offset, offset + pageSize - 1);
+            if (error) return { error };
+            for (const row of data) {
+                let items = row.items;
+                if (typeof items === 'string') {
+                    try { items = JSON.parse(items); } catch { continue; }
+                }
+                if (Array.isArray(items) && items.some(item =>
+                    String(item?.name || '').toLowerCase().includes(keyword)
+                )) {
+                    matches.push(row);
+                }
+            }
+            if (data.length < pageSize) return { data: matches };
+        }
     },
     
     /**

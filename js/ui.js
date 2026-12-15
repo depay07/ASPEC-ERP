@@ -122,6 +122,10 @@ function renderSearchPanel(tab) {
     
     // 탭별 추가 필터
     html += getTabSpecificFilters(tab);
+    if (['quotes', 'orders', 'sales', 'cost_management'].includes(tab)) {
+        html += `<div><label class="search-label" for="search_sItem">품목명</label>
+            <input type="text" id="search_sItem" class="input-box" placeholder="품목명 일부 입력" onkeypress="handleSearchKeyPress(event, '${tab}')"></div>`;
+    }
     
     // 추가 컨트롤 + 조회 버튼
     html += `
